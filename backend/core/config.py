@@ -1,15 +1,18 @@
-import os
-from pydantic_settings import BaseSettings
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     PROJECT_NAME: str = "NeuroX"
-    VERSION: str = "0.1.0"
-    
-    # Database
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./neurox.db")
-    
-    # LLM Service (Ollama)
-    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:7b") # default to qwen 7b, user might use qwen:8b
+    VERSION: str = "0.2.0"
+    DATABASE_URL: str = "sqlite:///./neurox.db"
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "qwen2.5:7b"
+    NEUROX_API_KEY: SecretStr
+    NEUROX_USER_ID: int = Field(default=1, gt=0)
+    CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+    OLLAMA_TIMEOUT_SECONDS: float = Field(default=60, gt=0, le=300)
 
 settings = Settings()
+if len(settings.NEUROX_API_KEY.get_secret_value()) < 32:
+    raise ValueError("NEUROX_API_KEY must contain at least 32 characters")

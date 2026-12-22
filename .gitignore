@@ -16,3 +16,8 @@ __pycache__/
 .idea/
 .vscode/
 *.swp
+
+# Local test artifacts
+.venv/
+.pytest_cache/
+.coverage

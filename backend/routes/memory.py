@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database.db import get_db
+from core.auth import require_query_owner
 from schemas.memory import MemoryCreate, MemoryUpdate, MemoryResponse
 from services.memory_service import MemoryService
 
-router = APIRouter(prefix="/memory", tags=["Memory"])
+router = APIRouter(prefix="/memory", tags=["Memory"], dependencies=[Depends(require_query_owner)])
 
 @router.post("", response_model=MemoryResponse)
 def create_memory(user_id: int, memory_data: MemoryCreate, db: Session = Depends(get_db)):

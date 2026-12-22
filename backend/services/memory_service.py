@@ -13,10 +13,17 @@ class MemoryService:
         self.db.refresh(msg)
         return msg
 
+    def add_exchange(self, user_id: int, message: str, response: str) -> None:
+        self.db.add_all([
+            Conversation(user_id=user_id, role="user", content=message),
+            Conversation(user_id=user_id, role="assistant", content=response),
+        ])
+        self.db.commit()
+
     def get_recent_history(self, user_id: int, limit: int = 10) -> list[Conversation]:
         return self.db.query(Conversation)\
             .filter(Conversation.user_id == user_id)\
-            .order_by(Conversation.timestamp.desc())\
+            .order_by(Conversation.timestamp.desc(), Conversation.id.desc())\
             .limit(limit)\
             .all()[::-1]  # Return in chronological order
 

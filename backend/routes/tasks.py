@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database.db import get_db
+from core.auth import require_query_owner
 from schemas.task import TaskCreate, TaskUpdate, TaskResponse
 from services.task_service import TaskService
 
-router = APIRouter(prefix="/tasks", tags=["Tasks"])
+router = APIRouter(prefix="/tasks", tags=["Tasks"], dependencies=[Depends(require_query_owner)])
 
 @router.post("", response_model=TaskResponse)
 def create_task(user_id: int, task_data: TaskCreate, db: Session = Depends(get_db)):
