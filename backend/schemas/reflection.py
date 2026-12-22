@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 
 class ReflectionResponse(BaseModel):
@@ -7,8 +7,7 @@ class ReflectionResponse(BaseModel):
     content: str
     timestamp: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
         
 class ReflectionGenerateRequest(BaseModel):
-    user_id: int
+    user_id: int = Field(gt=0)

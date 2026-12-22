@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database.db import get_db
+from core.auth import require_query_owner
 from schemas.goal import GoalCreate, GoalUpdate, GoalResponse
 from services.goal_service import GoalService
 
-router = APIRouter(prefix="/goals", tags=["Goals"])
+router = APIRouter(prefix="/goals", tags=["Goals"], dependencies=[Depends(require_query_owner)])
 
 @router.post("", response_model=GoalResponse)
 def create_goal(user_id: int, goal_data: GoalCreate, db: Session = Depends(get_db)):

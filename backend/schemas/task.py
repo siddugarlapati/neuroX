@@ -1,20 +1,27 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Optional, Literal
 from datetime import datetime
 
 class TaskCreate(BaseModel):
-    title: str
-    description: Optional[str] = None
-    priority: Optional[str] = "medium"
-    status: Optional[str] = "pending"
+    title: str = Field(min_length=1, max_length=300)
+    description: Optional[str] = Field(default=None, max_length=10000)
+    priority: Literal["low", "medium", "high"] = "medium"
+    status: Literal["pending", "in_progress", "completed", "cancelled"] = "pending"
     deadline: Optional[datetime] = None
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    priority: Optional[str] = None
-    status: Optional[str] = None
+    title: Optional[str] = Field(default=None, min_length=1, max_length=300)
+    description: Optional[str] = Field(default=None, max_length=10000)
+    priority: Optional[Literal["low", "medium", "high"]] = None
+    status: Optional[Literal["pending", "in_progress", "completed", "cancelled"]] = None
     deadline: Optional[datetime] = None
+
+    @field_validator("title", "priority", "status")
+    @classmethod
+    def reject_explicit_null(cls, value):
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
 
 class TaskResponse(BaseModel):
     id: int
@@ -26,5 +33,4 @@ class TaskResponse(BaseModel):
     deadline: Optional[datetime] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

@@ -1,45 +1,59 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
 import logging
 
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from core.auth import require_api_key
 from core.config import settings
 from database.db import engine, Base
 from routes import chat, goals, reflections, tasks, memory
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Create database tables
-Base.metadata.create_all(bind=engine)
-logger.info("Database initialized.")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    logger.info("Database initialized.")
+    yield
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Cognitive AI Assistant Backend"
+    description="Single-owner cognitive assistant API",
+    lifespan=lifespan,
 )
-
-# CORS middleware for frontend integration later
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
-
-# Include routers
-app.include_router(chat.router)
-app.include_router(goals.router)
-app.include_router(reflections.router)
-app.include_router(tasks.router)
-app.include_router(memory.router)
+for route in (chat, goals, reflections, tasks, memory):
+    app.include_router(route.router, dependencies=[Depends(require_api_key)])
 
 @app.get("/")
 def read_root():
     return {"message": f"Welcome to {settings.PROJECT_NAME} API v{settings.VERSION}"}
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.get("/ready")
+def ready():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        logger.warning("Database readiness check failed")
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    return {"status": "ready"}
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("app:app", host="127.0.0.1", port=8000)
